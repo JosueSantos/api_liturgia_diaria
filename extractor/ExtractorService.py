@@ -176,22 +176,42 @@ class ExtractorService():
                     reference = title_match.group(1).strip()
 
             response = None
-            refrain = fragment.select_one('.refrao_salmo')
+            number_marker = fragment.find(
+                ['div', 'span'],
+                style=psalm_number_style,
+            )
+            response_refrains = []
+            if number_marker:
+                for node in fragment.find_all(['div', 'span']):
+                    if node is number_marker:
+                        break
+                    if 'refrao_salmo' in (node.get('class') or []):
+                        response_refrains.append(node)
+            else:
+                response_refrains = fragment.select('.refrao_salmo')[:1]
+            if not response_refrains:
+                response_refrains = fragment.select('.refrao_salmo')[:1]
+
+            refrain = response_refrains[0] if response_refrains else None
             response_marker = None
             response_nodes = []
             if refrain:
-                response_fragment = BeautifulSoup(str(refrain), 'html.parser')
+                response_fragment = BeautifulSoup(
+                    ''.join(str(node) for node in response_refrains),
+                    'html.parser',
+                )
                 for number_block in response_fragment.find_all(
                     ['div', 'span'],
                     style=psalm_number_style,
                 ):
                     if number_block.parent:
                         number_block.parent.decompose()
-                response = re.sub(
+                response_text = re.sub(
                     r'^R\.?\s*',
                     '',
                     response_fragment.get_text(' ', strip=True),
-                ).strip()
+                )
+                response = ' '.join(response_text.split())
             else:
                 for marker in fragment.find_all(['font', 'span']):
                     color = (marker.get('color') or marker.get('style') or '').lower()

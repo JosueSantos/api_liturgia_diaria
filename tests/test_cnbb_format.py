@@ -269,6 +269,32 @@ class CnbbFormattingTests(unittest.TestCase):
             ],
         )
 
+    def test_psalm_response_continues_across_consecutive_refrain_spans(self):
+        body = (
+            '<center>PRIMEIRA LEITURA</center><p>Leitura.</p>'
+            '<font color="red">Salmo responsorial</font>'
+            '<font color="tomato">Sl 96,1-3.11-13</font><br>'
+            '<div><span class="refrao_salmo"><font color="#ff0000">R.</font>'
+            'Hoje nasceu para nós</span></div>'
+            '<div><span class="refrao_salmo">&nbsp; &nbsp; o Salvador,</span></div>'
+            '<div><span class="refrao_salmo">que é  Cristo o Senhor.</span></div>'
+            + verse_row('1', 'Cantai ao Senhor Deus um canto novo.')
+            + '<center>SEGUNDA LEITURA</center><p>Leitura seguinte.</p>'
+            '<center>EVANGELHO</center><p>Evangelho.</p>'
+        )
+
+        result = ExtractorService._formatLiturgiaCNBB(make_content('2026-12-24', body))
+        psalm = readings_of(result, 'psalm')[0]
+
+        self.assertEqual(
+            psalm['response'],
+            'Hoje nasceu para nós o Salvador, que é Cristo o Senhor.',
+        )
+        self.assertEqual(
+            psalm['content_psalm'],
+            ['Cantai ao Senhor Deus um canto novo.'],
+        )
+
     def test_psalm_without_verse_markup_does_not_count_reference_or_refrain(self):
         body = (
             '<center>PRIMEIRA LEITURA</center><p>Leitura.</p>'
